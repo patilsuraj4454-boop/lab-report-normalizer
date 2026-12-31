@@ -1,0 +1,10 @@
+Date: 2026-01-10
+Glucose: 180 mg/dL
+Total Cholesterol: 5.2 mmol/L
+Triglycerides: 1.9 mmol/L
+Creatinine: 106 umol/L
+Hemoglobin: 135 g/L
+Uric Acid: 420 umol/L
+Glucose: 8.9 mmol/L 2026-02-10
+HbA1c: 53 mmol/mol 2026-02-10
+Glucose: 150 2026-03-10

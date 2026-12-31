@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab Report Normalizer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Verdana, Geneva, Tahoma, sans-serif;
+      background: #eefaf7;
+      color: #12332e;
+      line-height: 1.55;
+    }
+
+    header {
+      padding: 30px 4vw 24px;
+      background: linear-gradient(120deg, #0f766e, #155e75);
+      color: #ffffff;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 46px);
+    }
+
+    header p {
+      margin: 0;
+      color: #ccfbf1;
+    }
+
+    .warn {
+      background: #fff7ed;
+      border-left: 6px solid #f97316;
+      padding: 14px 4vw;
+      font-size: 15px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 20px;
+      padding: 22px 4vw 34px;
+      align-items: start;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(15, 118, 110, 0.14);
+    }
+
+    .card + .card {
+      margin-top: 20px;
+    }
+
+    .card h2,
+    .card h3 {
+      margin-top: 0;
+      color: #0f766e;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+
+    textarea,
+    select,
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 0 0 14px;
+      border: 1px solid #99d5cc;
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #ffffff;
+      color: #12332e;
+    }
+
+    textarea:focus,
+    select:focus,
+    input:focus {
+      outline: 2px solid #0f766e;
+      outline-offset: 1px;
+    }
+
+    button {
+      background: #0f766e;
+      color: #ffffff;
+      border: 0;
+      padding: 12px 18px;
+      border-radius: 99px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 3px 3px 3px 0;
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    button.alt {
+      background: #155e75;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: #0f766e;
+      border: 1px solid #99d5cc;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #d7eee9;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #0f766e;
+    }
+
+    .up {
+      color: #dc2626;
+      font-weight: bold;
+    }
+
+    .down {
+      color: #0284c7;
+      font-weight: bold;
+    }
+
+    .flat {
+      color: #64748b;
+      font-weight: bold;
+    }
+
+    .flag {
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid #fdba74;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    canvas {
+      width: 100%;
+      height: 280px;
+      background: #f7fffd;
+      border: 1px solid #ccebe5;
+      border-radius: 16px;
+    }
+
+    .latest {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .latest-item {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 14px;
+      color: #115e59;
+    }
+
+    .latest-item b {
+      display: block;
+      font-size: 21px;
+      color: #12332e;
+      margin-top: 3px;
+    }
+
+    .latest-item small {
+      color: #5f7a75;
+    }
+
+    .review {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 14px;
+    }
+
+    .review li {
+      padding: 9px 0;
+      border-bottom: 1px dashed #d7eee9;
+    }
+
+    .muted {
+      color: #5f7a75;
+      font-size: 14px;
+    }
+
+    .converted {
+      font-size: 18px;
+    }
+
+    footer {
+      padding: 0 4vw 30px;
+      color: #5f7a75;
+      font-size: 13px;
+    }
+
+    @media (max-width: 850px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .latest {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Multi-Lab Report Normalizer</h1>
+    <p>Different labs, different units — one clean timeline.</p>
+  </header>
+
+  <div class="warn">
+    <b>Non-diagnostic:</b> this dashboard only normalizes and structures
+    report values. It does not interpret results or provide medical advice.
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Report text</h2>
+      <label for="report">Paste report lines (one result per line)</label>
+      <textarea id="report" rows="11">Date: 2026-01-10
+Glucose: 180 mg/dL
+Total Cholesterol: 5.2 mmol/L
+Creatinine: 106 umol/L
+Hemoglobin: 135 g/L
+Triglycerides: 2.1 mmol/L 2026-01-10
+Glucose: 8.9 mmol/L 2026-02-10
+Total Cholesterol: 190 mg/dL 2026-02-10
+Glucose: 150 2026-03-10
+Hemoglobin: 13.8 g/dL 2026-03-10</textarea>
+
+      <button type="button" id="parseBtn">Normalize reports</button>
+      <button type="button" class="ghost" id="csvBtn">Download CSV</button>
+
+      <h3 style="margin-top:24px">Unit converter</h3>
+      <label for="analyte">Analyte and direction</label>
+      <select id="analyte">
+        <option value="glucose">Glucose mmol/L → mg/dL</option>
+        <option value="cholesterol">Cholesterol mmol/L → mg/dL</option>
+        <option value="hdl">HDL mmol/L → mg/dL</option>
+        <option value="ldl">LDL mmol/L → mg/dL</option>
+        <option value="triglycerides">Triglycerides mmol/L → mg/dL</option>
+        <option value="creatinine">Creatinine µmol/L → mg/dL</option>
+        <option value="hemoglobin">Hemoglobin g/L → g/dL</option>
+        <option value="urea">Urea mmol/L → mg/dL</option>
+        <option value="uric_acid">Uric acid µmol/L → mg/dL</option>
+        <option value="calcium">Calcium mmol/L → mg/dL</option>
+        <option value="bilirubin">Bilirubin µmol/L → mg/dL</option>
+        <option value="hba1c">HbA1c mmol/mol → %</option>
+      </select>
+
+      <label for="value">Value</label>
+      <input id="value" type="number" step="any" value="8.9">
+      <button type="button" class="alt" id="convertBtn">Convert</button>
+      <p class="converted" id="converted"></p>
+
+      <h3 style="margin-top:24px">Review queue</h3>
+      <ul class="review" id="review"></ul>
+      <p class="muted">
+        Rows with a missing unit or date are kept in the timeline but
+        flagged here so a person can confirm them against the report.
+      </p>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2>Latest values</h2>
+        <div class="latest" id="latest"></div>
+      </div>
+
+      <div class="card">
+        <h2>Timeline</h2>
+        <label for="chartAnalyte">Chart analyte</label>
+        <select id="chartAnalyte"><option>Glucose</option><option>Cholesterol</option><option>HDL</option><option>LDL</option><option>Triglycerides</option><option>Creatinine</option><option>Hemoglobin</option><option>Urea</option><option>Uric Acid</option><option>Calcium</option><option>Bilirubin</option><option>HbA1c</option></select>
+        <canvas id="canvas" width="800" height="320"></canvas>
+        <p id="trend"></p>
+      </div>
+
+      <div class="card">
+        <h2>Normalized results</h2>
+        <div id="table"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Conversion factors match the Python package in this repository.
+    Always confirm flagged rows against the original lab report.
+  </footer>
+
+  <script>
+    "use strict";
+
+    let rows = [];
+
+    // Canonical unit per analyte, with the factor from the alternate unit.
+    const conversions = {
+      glucose: { factor: 18.01559, unit: "mg/dL", alternate: "mmol" },
+      cholesterol: { factor: 38.67, unit: "mg/dL", alternate: "mmol" },
+      triglycerides: { factor: 88.57, unit: "mg/dL", alternate: "mmol" },
+      creatinine: { factor: 0.011312, unit: "mg/dL", alternate: "mol" },
+      hemoglobin: { factor: 0.1, unit: "g/dL", alternate: "g/l" },
+      hdl: { factor: 38.67, unit: "mg/dL", alternate: "mmol" },
+      ldl: { factor: 38.67, unit: "mg/dL", alternate: "mmol" },
+      urea: { factor: 6.006, unit: "mg/dL", alternate: "mmol" },
+      uric_acid: { factor: 0.01681, unit: "mg/dL", alternate: "mol" },
+      calcium: { factor: 4.008, unit: "mg/dL", alternate: "mmol" },
+      bilirubin: { factor: 0.05848, unit: "mg/dL", alternate: "mol" },
+      hba1c: { factor: 0.09148, unit: "%", alternate: "mmol/mol", offset: 2.152 }
+    };
+
+    const reportInput = document.getElementById("report");
+    const chartSelect = document.getElementById("chartAnalyte");
+
+    function cleanName(name) {
+      const lower = name.toLowerCase().replace(/[\s-]+/g, "_");
+      const names = {
+        glucose: "Glucose",
+        cholesterol: "Cholesterol",
+        hdl: "HDL",
+        ldl: "LDL",
+        triglycerides: "Triglycerides",
+        triglyceride: "Triglycerides",
+        creatinine: "Creatinine",
+        hemoglobin: "Hemoglobin",
+        hb: "Hemoglobin",
+        urea: "Urea",
+        uric_acid: "Uric Acid",
+        calcium: "Calcium",
+        bilirubin: "Bilirubin",
+        hba1c: "HbA1c"
+      };
+      if (names[lower]) return names[lower];
+      for (const key in names) {
+        if (lower.indexOf(key) !== -1) return names[key];
+      }
+      return name;
+    }
+
+    function normalize(name, value, unit) {
+      const rule = conversions[name.toLowerCase().replace(/[\s-]+/g, "_")];
+      const cleanUnit = (unit || "").toLowerCase();
+      if (!rule) {
+        return { value: value, unit: unit || "" };
+      }
+      const isAlternate =
+        cleanUnit.indexOf(rule.alternate) !== -1 &&
+        cleanUnit !== rule.unit.toLowerCase();
+      if (name === "Hemoglobin") {
+        const fromGramsPerLitre = cleanUnit === "g/l";
+        return {
+          value: fromGramsPerLitre ? value * rule.factor : value,
+          unit: rule.unit
+        };
+      }
+      if (name === "Creatinine") {
+        const fromMicromoles =
+          cleanUnit.indexOf("umol") !== -1 || cleanUnit.indexOf("µmol") !== -1;
+        return {
+          value: fromMicromoles ? value * rule.factor : value,
+          unit: rule.unit
+        };
+      }
+      return {
+        value: isAlternate ? value * rule.factor + (rule.offset || 0) : value,
+        unit: rule.unit
+      };
+    }
+
+    function parseReports() {
+      rows = [];
+      let currentDate = "";
+      const lines = reportInput.value.split("\n");
+
+      lines.forEach(function (line) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return;
+        }
+        const dateHeader = trimmed.match(/^Date:\s*(\d{4}-\d{2}-\d{2})/i);
+        if (dateHeader) {
+          currentDate = dateHeader[1];
+          return;
+        }
+        const match = trimmed.match(
+          /^([^:]+):\s*([\d.]+)\s*([A-Za-zµ/]+)?\s*(\d{4}-\d{2}-\d{2})?/
+        );
+        if (!match) {
+          return;
+        }
+        const name = cleanName(match[1].trim());
+        const rawValue = parseFloat(match[2]);
+        const rawUnit = match[3] || "";
+        const date = match[4] || currentDate;
+        const normalized = normalize(name, rawValue, rawUnit);
+        const flags = [];
+        if (!rawUnit) {
+          flags.push("missing unit — review");
+        }
+        if (!date) {
+          flags.push("missing date — review");
+        }
+        rows.push({
+          date: date,
+          name: name,
+          original: rawValue + " " + (rawUnit || "(no unit)"),
+          value: Math.round(normalized.value * 100) / 100,
+          unit: normalized.unit,
+          flag: flags.join("; ")
+        });
+      });
+
+      rows.sort(function (a, b) {
+        return (a.date || "").localeCompare(b.date || "");
+      });
+
+      renderTable();
+      renderLatest();
+      renderReviewQueue();
+      drawChart();
+    }
+
+    function renderTable() {
+      if (rows.length === 0) {
+        document.getElementById("table").innerHTML =
+          '<p class="muted">No results parsed yet.</p>';
+        return;
+      }
+      const header =
+        "<table><tr><th>Date</th><th>Analyte</th><th>Original</th>" +
+        "<th>Normalized</th><th>Flag</th></tr>";
+      const body = rows.map(function (row) {
+        const flag = row.flag
+          ? '<span class="flag">' + row.flag + "</span>"
+          : "";
+        return (
+          "<tr><td>" + (row.date || "—") + "</td><td>" + row.name +
+          "</td><td>" + row.original + "</td><td><b>" + row.value + " " +
+          row.unit + "</b></td><td>" + flag + "</td></tr>"
+        );
+      }).join("");
+      document.getElementById("table").innerHTML = header + body + "</table>";
+    }
+
+    function renderLatest() {
+      const latestByName = {};
+      rows.forEach(function (row) {
+        latestByName[row.name] = row;
+      });
+      const names = Object.keys(latestByName);
+      if (names.length === 0) {
+        document.getElementById("latest").innerHTML =
+          '<p class="muted">Nothing to show yet.</p>';
+        return;
+      }
+      document.getElementById("latest").innerHTML = names.map(function (name) {
+        const row = latestByName[name];
+        return (
+          '<div class="latest-item">' + name +
+          "<b>" + row.value + " " + row.unit + "</b>" +
+          "<small>" + (row.date || "no date") + " · reported " +
+          row.original + "</small></div>"
+        );
+      }).join("");
+    }
+
+    function renderReviewQueue() {
+      const flagged = rows.filter(function (row) {
+        return row.flag !== "";
+      });
+      const list = document.getElementById("review");
+      if (flagged.length === 0) {
+        list.innerHTML = "<li>Nothing needs review.</li>";
+        return;
+      }
+      list.innerHTML = flagged.map(function (row) {
+        return (
+          "<li><b>" + row.name + "</b> (" + (row.date || "no date") + "): " +
+          row.original + ' — <span class="flag">' + row.flag + "</span></li>"
+        );
+      }).join("");
+    }
+
+    function drawChart() {
+      const analyte = chartSelect.value;
+      const data = rows.filter(function (row) {
+        return row.name === analyte;
+      });
+      const canvas = document.getElementById("canvas");
+      const context = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      context.clearRect(0, 0, width, height);
+
+      const trend = document.getElementById("trend");
+      if (data.length === 0) {
+        trend.textContent = "No values for this analyte.";
+        return;
+      }
+
+      const values = data.map(function (row) { return row.value; });
+      let min = Math.min.apply(null, values);
+      let max = Math.max.apply(null, values);
+      if (min === max) {
+        min = min * 0.9;
+        max = max * 1.1;
+      } else {
+        const padding = (max - min) * 0.15;
+        min -= padding;
+        max += padding;
+      }
+
+      const left = 70;
+      const right = width - 40;
+      const top = 40;
+      const bottom = height - 50;
+
+      // Grid lines and value labels.
+      context.strokeStyle = "#d7eee9";
+      context.fillStyle = "#5f7a75";
+      context.font = "14px Verdana";
+      context.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = top + ((bottom - top) / 4) * i;
+        const labelValue = max - ((max - min) / 4) * i;
+        context.beginPath();
+        context.moveTo(left, y);
+        context.lineTo(right, y);
+        context.stroke();
+        context.fillText(labelValue.toFixed(1), 8, y + 5);
+      }
+
+      function xFor(index) {
+        if (data.length === 1) {
+          return (left + right) / 2;
+        }
+        return left + (index * (right - left)) / (data.length - 1);
+      }
+
+      function yFor(value) {
+        return bottom - ((value - min) / (max - min)) * (bottom - top);
+      }
+
+      // Trend line.
+      context.strokeStyle = "#0f766e";
+      context.lineWidth = 4;
+      context.beginPath();
+      data.forEach(function (row, index) {
+        const x = xFor(index);
+        const y = yFor(row.value);
+        if (index === 0) {
+          context.moveTo(x, y);
+        } else {
+          context.lineTo(x, y);
+        }
+      });
+      context.stroke();
+
+      // Points, value labels, and date labels.
+      context.fillStyle = "#12332e";
+      context.font = "15px Verdana";
+      data.forEach(function (row, index) {
+        const x = xFor(index);
+        const y = yFor(row.value);
+        context.beginPath();
+        context.arc(x, y, 7, 0, Math.PI * 2);
+        context.fill();
+        context.fillText(String(row.value), x - 18, y - 16);
+        context.fillText((row.date || "").slice(5), x - 24, height - 18);
+      });
+
+      const first = data[0].value;
+      const last = data[data.length - 1].value;
+      const diff = last - first;
+      const percent = first === 0 ? 0 : (diff / first) * 100;
+      let cssClass = "flat";
+      let arrow = "→";
+      if (Math.abs(percent) >= 1 && diff > 0) {
+        cssClass = "up";
+        arrow = "↑";
+      } else if (Math.abs(percent) >= 1 && diff < 0) {
+        cssClass = "down";
+        arrow = "↓";
+      }
+      trend.innerHTML =
+        'Trend: <b class="' + cssClass + '">' + arrow + " " +
+        diff.toFixed(2) + " (" + percent.toFixed(1) + "%)</b> " +
+        "from first to latest — arithmetic only, not an interpretation.";
+    }
+
+    function convertValue() {
+      const key = document.getElementById("analyte").value;
+      const rule = conversions[key];
+      const input = parseFloat(document.getElementById("value").value);
+      const out = document.getElementById("converted");
+      if (isNaN(input)) {
+        out.textContent = "Enter a numeric value.";
+        return;
+      }
+      out.innerHTML =
+        "<b>" + (input * rule.factor + (rule.offset || 0)).toFixed(2) + " " + rule.unit + "</b>";
+    }
+
+    function downloadCsv() {
+      const lines = ["date,analyte,original,normalized_value,unit,flag"];
+      rows.forEach(function (row) {
+        lines.push([
+          row.date,
+          row.name,
+          '"' + row.original + '"',
+          row.value,
+          row.unit,
+          '"' + row.flag + '"'
+        ].join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "normalized-lab-results.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    document.getElementById("parseBtn").addEventListener("click", parseReports);
+    document.getElementById("convertBtn").addEventListener("click", convertValue);
+    document.getElementById("csvBtn").addEventListener("click", downloadCsv);
+    chartSelect.addEventListener("change", drawChart);
+
+    parseReports();
+    convertValue();
+  </script>
+<section class="card" id="livePanel"><h2>Live backend</h2><p id="liveStatus">Checking /health…</p><button id="liveNormalize" type="button">Run live normalization</button><pre id="liveOut"></pre></section>
+<script>
+fetch('/health').then(r=>r.json()).then(d=>liveStatus.textContent='Backend: '+d.status).catch(()=>liveStatus.textContent='Backend offline — start python3 app.py');
+fetch('/api/analytes').then(r=>r.json()).then(d=>{liveStatus.textContent+=' · '+d.analytes.length+' analytes';}).catch(()=>{});
+liveNormalize.onclick=async()=>{const text=document.getElementById('report').value;const r=await fetch('/api/normalize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});liveOut.textContent=JSON.stringify(await r.json(),null,2);};
+</script>
+</body>
+</html>
